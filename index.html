@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>জিমির আলটিমেট ট্র্যাকার - HSC 2026</title>
+    <style>
+        :root {
+            --bg: #000000;
+            --card: #121212;
+            --red: #ff3e3e;
+            --green: #00e676;
+            --yellow: #ffeb3b;
+            --text: #ffffff;
+        }
+
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: var(--bg); color: var(--text);
+            margin: 0; padding: 15px; padding-bottom: 50px;
+        }
+
+        /* ১. কাউন্টডাউন */
+        .countdown-box {
+            background: linear-gradient(135deg, #b71c1c, var(--red));
+            padding: 20px; border-radius: 15px; text-align: center;
+            font-weight: bold; margin-bottom: 20px; border: 2px solid white;
+        }
+        #exam-timer { font-size: 1.4rem; display: block; margin-top: 5px; }
+
+        /* প্রোগ্রেস বার */
+        .progress-container {
+            width: 100%; background: #333; height: 7px; border-radius: 5px; margin-top: 8px;
+        }
+        .progress-bar {
+            height: 100%; background: var(--green); border-radius: 5px; transition: 0.5s; width: 0%;
+        }
+        .percent-badge { font-size: 0.8rem; color: var(--yellow); font-weight: bold; }
+
+        /* টাইমার ও রিপোর্ট */
+        .timer-card {
+            background: var(--card); padding: 20px; border-radius: 15px;
+            border: 1px solid #333; text-align: center; margin-bottom: 20px;
+        }
+        #stopwatch { font-size: 2.5rem; font-family: monospace; color: var(--green); margin: 10px 0; }
+        .report-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 20px; }
+        .report-item { background: #1a1a1a; padding: 10px; border-radius: 10px; text-align: center; font-size: 0.7rem; border: 1px solid #333; }
+
+        /* টু-ডু টিক সিস্টেম */
+        .todo-box { background: var(--card); padding: 15px; border-radius: 15px; margin-bottom: 20px; }
+        .todo-input-group { display: flex; gap: 10px; }
+        input { flex: 1; padding: 12px; border-radius: 8px; border: none; background: #222; color: #fff; }
+        
+        .todo-item {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 12px; border-bottom: 1px solid #333; cursor: pointer;
+        }
+        .todo-left { display: flex; align-items: center; gap: 12px; }
+        .checkbox {
+            width: 18px; height: 18px; border: 2px solid var(--green);
+            border-radius: 4px; display: flex; align-items: center; justify-content: center;
+        }
+        .todo-item.done .checkbox { background: var(--green); }
+        .todo-item.done .checkbox::after { content: '✓'; color: #000; font-weight: bold; }
+        .todo-item.done .todo-text { text-decoration: line-through; color: #666; }
+
+        /* সিলেবাস সেকশন */
+        .subject-card { background: var(--card); margin-bottom: 12px; border-radius: 12px; border: 1px solid #222; overflow: hidden; }
+        .subject-header { padding: 15px; cursor: pointer; background: #1a1a1a; }
+        .chapter-list { display: none; flex-direction: column; padding: 10px; }
+        .chapter-list.active { display: flex; } 
+        .chapter-item { background: #1e1e1e; margin: 5px 0; padding: 12px; border-radius: 8px; display: flex; flex-direction: column; }
+        .is-done { order: -1 !important; border-left: 5px solid var(--green); background: #0a1a0a; }
+
+        .rev-row { display: flex; gap: 10px; margin-top: 10px; }
+        .rev-dot { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: #333; font-size: 10px; font-weight: bold; cursor: pointer; color: #000; }
+        .active-r1 { background: var(--red); } .active-r2 { background: var(--yellow); } .active-r3 { background: var(--green); }
+
+        .btn { padding: 8px 12px; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; }
+        .btn-start { background: var(--green); color: #000; } .btn-stop { background: var(--red); color: #fff; }
+    </style>
+</head>
+<body>
+
+    <div class="countdown-box">HSC 2026 পরীক্ষা <span id="exam-timer">Loading...</span></div>
+
+    <div class="report-grid">
+        <div class="report-item">আজকের পড়া<br><b id="day-rep">0</b> মি.</div>
+        <div class="report-item">সাপ্তাহিক<br><b id="week-rep">0</b> মি.</div>
+        <div class="report-item">মাসিক<br><b id="month-rep">0</b> মি.</div>
+    </div>
+
+    <div class="timer-card">
+        <select id="timer-sub" style="width:100%; padding:10px; margin-bottom:10px; background:#222; color:#fff; border-radius:5px;">
+            <option>বিষয় নির্বাচন করো</option>
+            <option>বাংলা ১ম</option><option>বাংলা ২য়</option><option>ইংরেজি</option><option>আইসিটি</option>
+            <option>পদার্থবিজ্ঞান ১ম</option><option>পদার্থবিজ্ঞান ২য়</option>
+            <option>রসায়ন ১ম</option><option>রসায়ন ২য়</option>
+            <option>উচ্চতর গণিত ১ম</option><option>উচ্চতর গণিত ২য়</option>
+            <option>জীববিজ্ঞান ১ম</option><option>জীববিজ্ঞান ২য়</option>
+        </select>
+        <div id="stopwatch">00:00:00</div>
+        <button class="btn btn-start" onclick="startClock()">শুরু</button>
+        <button class="btn btn-stop" onclick="stopClock()">থামাও</button>
+    </div>
+
+    <div class="todo-box">
+        <div class="todo-input-group"><input type="text" id="todo-in" placeholder="আজকের কাজ লিখুন..."><button class="btn btn-start" onclick="addTodo()">+</button></div>
+        <div id="todo-list" style="margin-top:10px"></div>
+    </div>
+
+    <div id="syllabus-container"></div>
+
+    <script>
+        let db = JSON.parse(localStorage.getItem('jimmi_ultimate_fixed')) || { times: {d:0, w:0, m:0}, chStatus: {}, todos: [], openSubs: [] };
+
+        const syllabus = [
+            { 
+                name: "বাংলা ১ম (গদ্য - ১২টি)", 
+                ch: ["বাঙ্গালার নব্য লেখকদিগের প্রতি নিবেদন", "অপরিচিতা", "বিলাসী", "গৃহ", "আহ্বান", "আমার পথ", "মানব-কল্যাণ", "মাসি-পিসি", "বায়ান্নর দিনগুলো", "রেইনকোট", "নেকলেস", "একটি তুলসী গাছের কাহিনী"] 
+            },
+            { 
+                name: "বাংলা ১ম (কবিতা - ১২টি)", 
+                ch: ["বিভীষণের প্রতি মেঘনাদ", "সোনার তরী", "বিদ্রোহী", "সুচেতনা", "প্রতিদান", "তাহারেই পড়ে মনে", "পদ্মা", "আঠারো বছর বয়স", "ফেব্রুয়ারি ১৯৬৯", "আমি কিংবদন্তির কথা বলছি", "নুরলদীনের কথা মনে পড়ে যায়", "ছবি"] 
+            },
+            { 
+                name: "আইসিটি (সব অধ্যায়)", 
+                ch: ["১. তথ্য ও যোগাযোগ প্রযুক্তি: বিশ্ব ও বাংলাদেশ প্রেক্ষিত", "২. কমিউনিকেশন সিস্টেমস ও নেটওয়ার্কিং", "৩. সংখ্যা পদ্ধতি ও ডিজিটাল ডিভাইস", "৪. ওয়েব ডিজাইন পরিচিতি এবং HTML", "৫. প্রোগ্রামিং ভাষা (C)", "৬. ডেটাবেজ ম্যানেজমেন্ট সিস্টেম"] 
+            },
+            { 
+                name: "পদার্থবিজ্ঞান ১ম পত্র", 
+                ch: ["১. ভৌত জগৎ ও পরিমাপ", "২. ভেক্টর", "৩. গতিবিদ্যা", "৪. নিউটনীয় বলবিদ্যা", "৫. কাজ, শক্তি ও ক্ষমতা", "৬. মহাকর্ষ ও অভিকর্ষ", "৭. পদার্থের গাঠনিক ধর্ম", "৮. পর্যাবৃত্ত গতি", "৯. তরঙ্গ", "১০. আদর্শ গ্যাস ও গ্যাসীয় তত্ত্ব"] 
+            },
+            { 
+                name: "পদার্থবিজ্ঞান ২য় পত্র", 
+                ch: ["১. তাপগতিবিদ্যা", "২. স্থির তড়িৎ", "৩. চল তড়িৎ", "৪. বিদ্যুৎ প্রবাহের চৌম্বক ক্রিয়া", "৫. তাড়িতচৌম্বক আবেশ", "৬. জ্যামিতিক আলোকবিজ্ঞান", "৭. ভৌত আলোকবিজ্ঞান", "৮. আধুনিক পদার্থবিজ্ঞানের সূচনা", "৯. পরমাণুর মডেল ও নিউক্লিয়ার পদার্থবিজ্ঞান", "১০. সেমিকন্ডাক্টর ও ইলেকট্রনিক্স", "১১. জ্যোতির্বিজ্ঞান"] 
+            },
+            { 
+                name: "রসায়ন ১ম পত্র", 
+                ch: ["১. ল্যাবরেটরির নিরাপদ ব্যবহার", "২. গুণগত রসায়ন", "৩. পর্যায়বৃত্ত ধর্ম ও রাসায়নিক বন্ধন", "৪. রাসায়নিক পরিবর্তন", "৫. কর্মমুখী রসায়ন"] 
+            },
+            { 
+                name: "রসায়ন ২য় পত্র", 
+                ch: ["১. পরিবেশ রসায়ন", "২. জৈব রসায়ন", "৩. পরিমাণগত রসায়ন", "৪. তড়িৎ রসায়ন", "৫. অর্থনৈতিক রসায়ন"] 
+            },
+            { 
+                name: "উচ্চতর গণিত ১ম পত্র", 
+                ch: ["১. ম্যাট্রিক্স ও নির্ণায়ক", "২. ভেক্টর", "৩. সরলরেখা", "৪. বৃত্ত", "৫. বিন্যাস ও সমাবেশ", "৬. ত্রিকোণমিতিক অনুপাত", "৭. সংযুক্ত কোণের ত্রিকোণমিতি", "৮. ফাংশন ও ফাংশনের লেখচিত্র", "৯. অন্তরীকরণ", "১০. যোগজীকরণ"] 
+            },
+            { 
+                name: "উচ্চতর গণিত ২য় পত্র", 
+                ch: ["১. বাস্তব সংখ্যা ও অসমতা", "২. যোগাশ্রয়ী প্রোগ্রাম", "৩. জটিল সংখ্যা", "৪. বহুপদী ও বহুপদী সমীকরণ", "৫. দ্বিপদী উপপাদ্য", "৬. কণিক", "৭. বিপরীত ত্রিকোণমিতিক ফাংশন", "৮. স্থিতিবিদ্যা", "৯. গতিবিদ্যা", "১০. বিস্তার পরিমাপ ও সম্ভাবনা"] 
+            },
+            {
+                name: "জীববিজ্ঞান ১ম (উদ্ভিদবিজ্ঞান)",
+                ch: ["১. কোষ ও এর গঠন", "২. কোষ বিভাজন", "৩. কোষ রসায়ন", "৪. অণুজীব", "৫. শৈবাল ও ছত্রাক", "৬. ব্রায়োফাইটা ও টেরিডোফাইটা", "৭. নগ্নবীজী ও আবৃতবীজী", "৮. টিস্যু ও টিস্যুতন্ত্র", "৯. উদ্ভিদ শারীরতত্ত্ব", "১০. উদ্ভিদ প্রজনন", "১১. জীবপ্রযুক্তি", "১২. জীবের পরিবেশ ও বিস্তার"]
+            },
+            {
+                name: "জীববিজ্ঞান ২য় (প্রাণিবিজ্ঞান)",
+                ch: ["১. প্রাণীর শ্রেণিবিন্যাস", "২. প্রাণীর পরিচিতি (ঘাসফড়িং, রুই মাছ)", "৩. পরিপাক ও শোষণ", "৪. রক্ত ও সঞ্চালন", "৫. শ্বসন ও শ্বাসক্রিয়া", "৬. বর্জ্য ও নিষ্কাশন", "৭. চলন ও অঙ্গচালনা", "৮. সমন্বয় ও নিয়ন্ত্রণ", "৯. মানব জীবনের ধারাবাহিকতা", "১০. প্রতিরক্ষা", "১১. জিনতত্ত্ব ও বিবর্তন", "১২. প্রাণীর আচরণ"]
+            }
+        ];
+
+        function countdown() {
+            let target = localStorage.getItem('hsc_26_final_target') || (new Date().getTime() + 120 * 86400000);
+            localStorage.setItem('hsc_26_final_target', target);
+            setInterval(() => {
+                let d = target - new Date().getTime();
+                let days = Math.floor(d / 86400000);
+                let hrs = Math.floor((d % 86400000) / 3600000);
+                let mins = Math.floor((d % 3600000) / 60000);
+                let secs = Math.floor((d % 60000) / 1000);
+                document.getElementById('exam-timer').innerText = `${days} দিন : ${hrs} ঘণ্টা : ${mins} মি : ${secs} সে`;
+            }, 1000);
+        }
+
+        let timer, elapsed = 0;
+        function startClock() { clearInterval(timer); timer = setInterval(() => { elapsed++; let h=Math.floor(elapsed/3600).toString().padStart(2,'0'), m=Math.floor((elapsed%3600)/60).toString().padStart(2,'0'), s=(elapsed%60).toString().padStart(2,'0'); document.getElementById('stopwatch').innerText=`${h}:${m}:${s}`; }, 1000); }
+        function stopClock() { clearInterval(timer); let mins=Math.floor(elapsed/60); db.times.d+=mins; db.times.w+=mins; db.times.m+=mins; elapsed=0; document.getElementById('stopwatch').innerText="00:00:00"; save(); refresh(); }
+
+        function renderSyllabus() {
+            const container = document.getElementById('syllabus-container'); container.innerHTML = '';
+            syllabus.forEach((sub, i) => {
+                let isOpen = db.openSubs.includes(i);
+                let doneCount = 0;
+                let chHTML = sub.ch.map(c => {
+                    let k = sub.name + c, val = db.chStatus[k] || {done:false, r:0};
+                    if(val.done) doneCount++;
+                    return `<div class="chapter-item ${val.done?'is-done':''}">
+                        <div style="display:flex; justify-content:space-between; align-items:center"><span>${c}</span>
+                        <button class="btn" style="background:${val.done?'#444':'var(--green)'}" onclick="toggleCh('${k}')">${val.done?'Reset':'Done'}</button></div>
+                        ${val.done ? `<div class="rev-row"><div class="rev-dot ${val.r>=1?'active-r1':''}" onclick="setR('${k}',1)">R1</div><div class="rev-dot ${val.r>=2?'active-r2':''}" onclick="setR('${k}',2)">R2</div><div class="rev-dot ${val.r>=3?'active-r3':''}" onclick="setR('${k}',3)">R3</div></div>`:''}</div>`;
+                }).join('');
+
+                let percent = Math.round((doneCount / sub.ch.length) * 100);
+
+                container.innerHTML += `
+                    <div class="subject-card">
+                        <div class="subject-header" onclick="toggleSub(${i})">
+                            <div style="display:flex; justify-content:space-between; align-items:center">
+                                <b style="font-size: 14px;">${sub.name}</b> <span class="percent-badge">${percent}%</span>
+                            </div>
+                            <div class="progress-container"><div class="progress-bar" style="width:${percent}%"></div></div>
+                        </div>
+                        <div class="chapter-list ${isOpen?'active':''}" id="sub-${i}">${chHTML}</div>
+                    </div>`;
+            });
+        }
+
+        function toggleSub(i) { if(db.openSubs.includes(i)) db.openSubs = db.openSubs.filter(x => x !== i); else db.openSubs.push(i); save(); renderSyllabus(); }
+        function toggleCh(k) { if(!db.chStatus[k]) db.chStatus[k]={done:false, r:0}; db.chStatus[k].done = !db.chStatus[k].done; save(); renderSyllabus(); }
+        function setR(k, l) { db.chStatus[k].r = l; save(); renderSyllabus(); }
+        
+        function addTodo() { let inp = document.getElementById('todo-in'); if(!inp.value) return; db.todos.push({text:inp.value, done:false}); inp.value=''; save(); renderTodos(); }
+        function toggleTodo(i) { db.todos[i].done = !db.todos[i].done; save(); renderTodos(); }
+        function renderTodos() { 
+            document.getElementById('todo-list').innerHTML = db.todos.map((t, i) => `
+                <div class="todo-item ${t.done?'done':''}" onclick="toggleTodo(${i})">
+                    <div class="todo-left">
+                        <div class="checkbox"></div>
+                        <span class="todo-text">${t.text}</span>
+                    </div>
+                    <span style="color:var(--red); font-weight:bold" onclick="db.todos.splice(${i},1); save(); renderTodos(); event.stopPropagation();">✖</span>
+                </div>`).join(''); 
+        }
+
+        function save() { localStorage.setItem('jimmi_ultimate_fixed', JSON.stringify(db)); }
+        function refresh() { 
+            document.getElementById('day-rep').innerText = db.times.d; 
+            document.getElementById('week-rep').innerText = db.times.w; 
+            document.getElementById('month-rep').innerText = db.times.m; 
+        }
+        window.onload = () => { countdown(); renderSyllabus(); renderTodos(); refresh(); };
+    </script>
+</body>
+</html>
